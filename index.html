@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISWA MODS - MASTER ADMIN PANEL</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 10px;
+            background: #050505;
+            color: #00ff66;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #111;
+            border: 2px solid #00ff66;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.2);
+        }
+        h2, h3 {
+            margin-top: 0;
+            text-shadow: 0 0 5px #00ff66;
+            text-align: center;
+            font-size: 16px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-box {
+            background: #000;
+            border: 1px dashed #00ff66;
+            padding: 10px;
+            text-align: center;
+            border-radius: 5px;
+        }
+        .stat-box span { font-size: 18px; font-weight: bold; color: #ffff00; }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        label {
+            font-size: 11px;
+            display: block;
+            margin-bottom: 3px;
+        }
+        select, input, textarea {
+            width: 100%;
+            padding: 7px;
+            background: #000;
+            border: 1px solid #00ff66;
+            color: #00ff66;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .btn {
+            width: 100%;
+            background: #00ff66;
+            border: none;
+            color: #000;
+            font-weight: bold;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 5px;
+            font-size: 13px;
+            box-shadow: 0 0 8px #00ff66;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-danger { background: #ff3333; color: #fff; box-shadow: 0 0 8px #ff3333; }
+        .btn-warning { background: #ffcc00; color: #000; box-shadow: 0 0 8px #ffcc00; }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #00ff66;
+            padding: 5px;
+            text-align: center;
+        }
+        th { background: #002208; }
+        .alert {
+            margin-top: 10px;
+            font-size: 11px;
+            background: rgba(0, 255, 102, 0.1);
+            border: 1px dashed #00ff66;
+            padding: 6px;
+            border-radius: 4px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>BISWA MASTER ADMIN PANEL</h2>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-box">Total Keys<br><span id="totalCount">0</span></div>
+            <div class="stat-box">Active Keys<br><span id="activeCount" style="color:#00ff66;">0</span></div>
+            <div class="stat-box">Expired Keys<br><span id="expiredCount" style="color:#ff3333;">0</span></div>
+            <div class="stat-box">Blocked Keys<br><span id="blockedCount" style="color:#ffcc00;">0</span></div>
+        </div>
+
+        <!-- Maintenance & Broadcast Control -->
+        <div class="card">
+            <h3>Maintenance & Broadcast Control</h3>
+            <div class="form-group">
+                <label>Maintenance Mode:</label>
+                <select id="maintStatus" onchange="toggleMaintenance()">
+                    <option value="false">OFF (App Running)</option>
+                    <option value="true">ON (Maintenance Active)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Broadcast / Maintenance Message:</label>
+                <textarea id="maintMsg" rows="2" placeholder="Enter message to show on app..."></textarea>
+            </div>
+            <button onclick="saveMaintenance()" class="btn btn-warning">UPDATE MAINTENANCE SETTINGS</button>
+        </div>
+
+        <!-- Generate Key Section -->
+        <div class="card">
+            <h3>Generate New Key</h3>
+            <div class="form-group">
+                <label>Key Type:</label>
+                <select id="keyType">
+                    <option value="ING">1. Main Login Key (ING-xxxx)</option>
+                    <option value="FLO">2. More Feature Key (FLO-xxxx)</option>
+                    <option value="VIP">3. VIP Bypass Key (VIP-xxxx)</option>
+                    <option value="SAFE">4. Anti-Ban Safe Key (SAFE-xxxx)</option>
+                    <option value="AIM">5. Aimbot Master Key (AIM-xxxx)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Duration:</label>
+                <select id="duration">
+                    <option value="1">1 Hour</option>
+                    <option value="24" selected>24 Hours (1 Day)</option>
+                    <option value="168">7 Days (1 Week)</option>
+                    <option value="720">30 Days (1 Month)</option>
+                </select>
+            </div>
+            <button onclick="generateKey()" class="btn">GENERATE KEY</button>
+            <div class="alert" id="genAlert" style="display:none;"></div>
+        </div>
+
+        <!-- Keys & Device Manager List -->
+        <div class="card">
+            <h3>Active Keys & Device Monitor</h3>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Device ID / Name</th>
+                            <th>Status</th>
+                            <th>Actions (Block/Delete/Time)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keyTableBody">
+                        <!-- Dynamic Loaded from Firebase -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FIREBASE_URL = "https://biswa-mods-safe-pro-default-rtdb.firebaseio.com/";
+
+        window.onload = function() {
+            loadDashboardData();
+        };
+
+        function loadDashboardData() {
+            // Load Maintenance settings
+            fetch(`${FIREBASE_URL}/settings.json`)
+            .then(res => res.json())
+            .then(data => {
+                if(data) {
+                    document.getElementById('maintStatus').value = data.maintenance ? "true" : "false";
+                    document.getElementById('maintMsg').value = data.message || "";
+                }
+            });
+
+            // Load Keys and Devices
+            fetch(`${FIREBASE_URL}/keys.json`)
+            .then(res => res.json())
+            .then(data => {
+                let tbody = document.getElementById('keyTableBody');
+                tbody.innerHTML = "";
+                let total = 0, active = 0, expired = 0, blocked = 0;
+                let currentTime = Math.floor(Date.now() / 1000);
+
+                if(data) {
+                    Object.keys(data).forEach(keyName => {
+                        let item = data[keyName];
+                        total++;
+                        
+                        let isExpired = currentTime > item.expireTime;
+                        let statusText = item.status || "active";
+
+                        if(statusText === "blocked") blocked++;
+                        else if(isExpired) { expired++; statusText = "expired"; }
+                        else { active++; statusText = "active"; }
+
+                        let deviceName = item.deviceId || "Not Logged In";
+
+                        let row = `<tr>
+                            <td style="color:#ffff00;">${keyName}</td>
+                            <td>${deviceName}</td>
+                            <td>${statusText.toUpperCase()}</td>
+                            <td>
+                                <button onclick="changeStatus('${keyName}', '${statusText === 'blocked' ? 'active' : 'blocked'}')" class="btn-warning" style="padding:2px 5px; font-size:9px;">${statusText === 'blocked' ? 'Unblock' : 'Block'}</button>
+                                <button onclick="extendTime('${keyName}', ${item.expireTime})" class="btn" style="padding:2px 5px; font-size:9px; background:#00ff66;">+24h</button>
+                                <button onclick="deleteKey('${keyName}')" class="btn-danger" style="padding:2px 5px; font-size:9px;">Del</button>
+                            </td>
+                        </tr>`;
+                        tbody.innerHTML += row;
+                    });
+                }
+
+                document.getElementById('totalCount').innerText = total;
+                document.getElementById('activeCount').innerText = active;
+                document.getElementById('expiredCount').innerText = expired;
+                document.getElementById('blockedCount').innerText = blocked;
+            });
+        }
+
+        function generateKey() {
+            let type = document.getElementById('keyType').value;
+            let hours = parseInt(document.getElementById('duration').value);
+            let randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+            let generatedKey = type + "-" + randomStr;
+            let currentTime = Math.floor(Date.now() / 1000);
+            let expireTime = currentTime + (hours * 3600);
+
+            let postData = {
+                key: generatedKey,
+                type: type,
+                expireTime: expireTime,
+                status: "active",
+                deviceId: ""
+            };
+
+            fetch(`${FIREBASE_URL}/keys/${generatedKey}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            }).then(() => {
+                let alertBox = document.getElementById('genAlert');
+                alertBox.style.display = "block";
+                alertBox.innerHTML = `Created: <b>${generatedKey}</b>`;
+                loadDashboardData();
+            });
+        }
+
+        function saveMaintenance() {
+            let maint = document.getElementById('maintStatus').value === "true";
+            let msg = document.getElementById('maintMsg').value;
+
+            let settingsData = { maintenance: maint, message: msg };
+
+            fetch(`${FIREBASE_URL}/settings.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(settingsData)
+            }).then(() => {
+                alert("Maintenance Settings Updated Successfully!");
+            });
+        }
+
+        function changeStatus(keyName, newStatus) {
+            fetch(`${FIREBASE_URL}/keys/${keyName}/status.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newStatus)
+            }).then(() => loadDashboardData());
+        }
+
+        function extendTime(keyName, currentExpire) {
+            let newExpire = currentExpire + 86400; // Add 24 Hours
+            fetch(`${FIREBASE_URL}/keys/${keyName}/expireTime.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newExpire)
+            }).then(() => {
+                alert("Key Time Extended by 24 Hours!");
+                loadDashboardData();
+            });
+        }
+
+        function deleteKey(keyName) {
+            if(confirm("Are you sure you want to delete this key?")) {
+                fetch(`${FIREBASE_URL}/keys/${keyName}.json`, {
+                    method: 'DELETE'
+                }).then(() => loadDashboardData());
+            }
+        }
+    </script>
+</body>
+</html>
